@@ -1,0 +1,36 @@
+# Learn more about configuring your app at https://shopify.dev/docs/apps/tools/cli/configuration
+
+client_id = "e0a8af8d559dd7f41ea31a9455bbb7c3"
+name = "ckwish"
+handle = "ckwish"
+application_url = "https://query-draws-large-congress.trycloudflare.com"
+embedded = true
+
+[build]
+dev_store_url = "ckchovatiya.myshopify.com"
+automatically_update_urls_on_dev = true
+
+[webhooks]
+api_version = "2025-07"
+
+  [[webhooks.subscriptions]]
+  topics = [ "app/uninstalled" ]
+  uri = "/webhooks/app/uninstalled"
+
+  [[webhooks.subscriptions]]
+  topics = [ "app/scopes_update" ]
+  uri = "/webhooks/app/scopes_update"
+
+[access_scopes]
+# Learn more at https://shopify.dev/docs/apps/tools/cli/configuration#access_scopes
+scopes = "write_products,write_content,write_themes,read_customers,write_customers"
+
+[auth]
+redirect_urls = [
+  "https://query-draws-large-congress.trycloudflare.com/auth/callback",
+  "https://query-draws-large-congress.trycloudflare.com/auth/shopify/callback",
+  "https://query-draws-large-congress.trycloudflare.com/api/auth/callback"
+]
+
+[pos]
+embedded = false

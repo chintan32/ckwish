@@ -1,0 +1,21 @@
+{% schema %}
+{
+  "name": "Wishlist",
+  "target": "body",
+  "settings": [
+    {
+      "type": "color",
+      "id": "bubble_color",
+      "label": "Chat bubble color",
+      "default": "#0084ff"
+    }
+  ]
+}
+{% endschema %}
+
+<style>
+  .chat-bubble {
+    background-color: {{ block.settings.bubble_color }};
+    /* ... other styles ... */
+  }
+</style>

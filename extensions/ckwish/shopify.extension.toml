@@ -1,0 +1,8 @@
+name = "ckwish"
+type = "theme"
+uid = "f49a5b3c-56f8-b40f-8701-70e4420f3f5acf56c3ff"
+
+
+[extension]
+  type = "app_embed"
+  metafields = []
