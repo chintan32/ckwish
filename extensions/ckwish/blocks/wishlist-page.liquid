@@ -1,0 +1,263 @@
+{%- comment -%}
+Ckwish Wishlist Page - Full page view of wishlist items
+{%- endcomment -%}
+
+<div class="wishlist-page-container" style="padding: 40px 0;">
+  <h1 style="font-size: 32px; margin-bottom: 30px; text-align: center;">My Wishlist</h1>
+
+  <div id="wishlist-loading" style="text-align: center; padding: 60px 20px;">
+    <p style="font-size: 18px; color: #666;">Loading your wishlist...</p>
+  </div>
+  
+  <div id="wishlist-empty" style="display: none; text-align: center; padding: 80px 20px; background: #f9f9f9; border-radius: 8px; max-width: 600px; margin: 0 auto;">
+    <h2 style="font-size: 24px; color: #666; margin-bottom: 16px;">Your wishlist is empty</h2>
+    <p style="color: #999; margin-bottom: 24px;">Save your favorite products to see them here!</p>
+    <a href="/collections/all" class="button" style="display: inline-block; padding: 14px 28px; background: #000; color: white; text-decoration: none; border-radius: 4px; font-weight: 500;">Continue Shopping</a>
+  </div>
+  
+  <div id="wishlist-grid" style="display: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 24px; margin-top: 30px;"></div>
+</div>
+
+<style>
+  .wishlist-card {
+    position: relative;
+    background: white;
+    border: 1px solid #e5e5e5;
+    border-radius: 8px;
+    overflow: hidden;
+    transition: all 0.2s ease;
+  }
+  .wishlist-card:hover {
+    box-shadow: 0 4px 16px rgba(0,0,0,0.1);
+    transform: translateY(-2px);
+  }
+  .wishlist-image {
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+    display: block;
+  }
+  .wishlist-info {
+    padding: 16px;
+  }
+  .wishlist-title {
+    font-weight: 600;
+    margin-bottom: 8px;
+    font-size: 15px;
+    line-height: 1.4;
+    color: #333;
+  }
+  .wishlist-price {
+    color: #666;
+    margin-bottom: 14px;
+    font-size: 18px;
+    font-weight: 600;
+  }
+  .wishlist-remove {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    background: white;
+    border: none;
+    border-radius: 50%;
+    width: 38px;
+    height: 38px;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    font-size: 20px;
+    color: #666;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s ease;
+    z-index: 10;
+  }
+  .wishlist-remove:hover {
+    background: #ff0000;
+    color: white;
+    transform: scale(1.1);
+  }
+  .wishlist-view {
+    display: block;
+    padding: 12px;
+    background: #000;
+    color: white;
+    text-align: center;
+    text-decoration: none;
+    border-radius: 4px;
+    font-size: 14px;
+    font-weight: 500;
+    transition: background 0.2s ease;
+  }
+  .wishlist-view:hover {
+    background: #333;
+    color: white;
+  }
+  @media (max-width: 768px) {
+    #wishlist-grid {
+      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+      gap: 16px;
+    }
+    .wishlist-title {
+      font-size: 14px;
+    }
+    .wishlist-price {
+      font-size: 16px;
+    }
+  }
+</style>
+
+<script>
+(function() {
+  if (window.ckwishPageLoaded) return;
+  window.ckwishPageLoaded = true;
+
+  const PROXY = "/apps/wishlist";
+  const STORAGE = "ckwish_products";
+  
+  const loading = document.getElementById("wishlist-loading");
+  const empty = document.getElementById("wishlist-empty");
+  const grid = document.getElementById("wishlist-grid");
+  
+  function getLocal() {
+    try {
+      return JSON.parse(localStorage.getItem(STORAGE) || "[]");
+    } catch {
+      return [];
+    }
+  }
+  
+  function saveLocal(ids) {
+    try {
+      localStorage.setItem(STORAGE, JSON.stringify(ids));
+    } catch (err) {
+      console.error("Error saving to localStorage:", err);
+    }
+  }
+  
+  async function fetchProducts(ids) {
+    try {
+      const res = await fetch(`${PROXY}?products=${ids.join(',')}`);
+      const data = await res.json();
+      return data.success ? data.products : [];
+    } catch (err) {
+      console.error("Error fetching products:", err);
+      return [];
+    }
+  }
+  
+  async function fetchServer() {
+    try {
+      const res = await fetch(PROXY);
+      const data = await res.json();
+      return data.success && data.products ? data.products : [];
+    } catch (err) {
+      console.error("Error fetching server wishlist:", err);
+      return [];
+    }
+  }
+  
+  function createCard(p) {
+    const id = p.id.split('/').pop();
+    const price = parseFloat(p.priceRange?.minVariantPrice?.amount || 0).toFixed(2);
+    const curr = p.priceRange?.minVariantPrice?.currencyCode || 'USD';
+    const img = p.featuredImage?.url || '';
+    const currSymbol = curr === 'USD' ? '$' : curr + ' ';
+    
+    return `
+      <div class="wishlist-card" data-id="${id}">
+        <button class="wishlist-remove" onclick="window.removeWishlistItem('${id}')" aria-label="Remove from wishlist">
+          ×
+        </button>
+        ${img ? `<img src="${img}" alt="${p.title}" class="wishlist-image" loading="lazy">` : '<div class="wishlist-image" style="background: #f0f0f0;"></div>'}
+        <div class="wishlist-info">
+          <div class="wishlist-title">${p.title}</div>
+          <div class="wishlist-price">${currSymbol}${price}</div>
+          <a href="/products/${p.handle}" class="wishlist-view">View Product</a>
+        </div>
+      </div>
+    `;
+  }
+  
+  window.removeWishlistItem = async function(id) {
+    const card = document.querySelector(`[data-id="${id}"]`);
+    if (!card) return;
+    
+    card.style.pointerEvents = "none";
+    card.style.opacity = "0.5";
+    
+    try {
+      await fetch(PROXY, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ method: "toggle", productId: id })
+      });
+      
+      const local = getLocal().filter(pid => pid !== id);
+      saveLocal(local);
+      
+      card.style.transition = "all 0.3s ease";
+      card.style.transform = "scale(0.8)";
+      card.style.opacity = "0";
+      
+      setTimeout(() => {
+        card.remove();
+        if (!grid.children.length) {
+          grid.style.display = "none";
+          empty.style.display = "block";
+        }
+      }, 300);
+    } catch (err) {
+      console.error("Error removing item:", err);
+      card.style.pointerEvents = "auto";
+      card.style.opacity = "1";
+      alert("Failed to remove item. Please try again.");
+    }
+  };
+  
+  async function load() {
+    try {
+      let serverProducts = await fetchServer();
+      let products = [];
+      
+      if (serverProducts.length > 0) {
+        console.log("✅ Logged in user - server wishlist");
+        const ids = serverProducts.map(gid => gid.split('/').pop());
+        products = await fetchProducts(ids);
+      } else {
+        console.log("👤 Guest user - localStorage wishlist");
+        const localIds = getLocal();
+        if (localIds.length > 0) {
+          products = await fetchProducts(localIds);
+        }
+      }
+      
+      if (!products.length) {
+        loading.style.display = "none";
+        empty.style.display = "block";
+        return;
+      }
+      
+      grid.innerHTML = products.map(createCard).join('');
+      loading.style.display = "none";
+      grid.style.display = "grid";
+      
+      console.log(`✅ Loaded ${products.length} products`);
+    } catch (err) {
+      console.error("Error loading wishlist:", err);
+      loading.style.display = "none";
+      empty.style.display = "block";
+    }
+  }
+  
+  load();
+})();
+</script>
+
+{% schema %}
+{
+  "name": "Wishlist Page",
+  "target": "section",
+  "settings": []
+}
+{% endschema %}

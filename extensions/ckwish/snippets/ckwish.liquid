@@ -1,16 +1,195 @@
-{%- comment -%}
-  Ckwish App Embed - Global snippet injected when enabled
-{%- endcomment -%}
-
-<!-- Example: Add your app's global CSS or JS -->
-{% comment %} <link rel="stylesheet" href="{{ 'ckwish-styles.css' | asset_url }}">
-<script src="{{ 'ckwish-script.js' | asset_url }}" defer></script> {% endcomment %}
-
-<!-- Or add inline styles or scripts directly -->
 <style>
-  /* Your app styles here */
+  .ckwish-item {
+    position: absolute;
+    z-index: 9;
+    right: 10px;
+    top: 10px;
+  }
+  .ckwish-item.added svg path {
+    opacity: 1 !important;
+  }
 </style>
-
 <script>
-  // Your app JavaScript here
+(function() {
+  const PROXY_URL = "/apps/wishlist";
+  const STORAGE_KEY = "ckwish_products";
+  
+  let wishlistProductIds = new Set();
+  let isLoggedIn = false;
+
+  // Get wishlist from localStorage
+  function getLocalWishlist() {
+    try {
+      const stored = localStorage.getItem(STORAGE_KEY);
+      return stored ? JSON.parse(stored) : [];
+    } catch (err) {
+      console.error("Error reading localStorage:", err);
+      return [];
+    }
+  }
+
+  // Save wishlist to localStorage
+  function saveLocalWishlist(productIds) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(Array.from(productIds)));
+    } catch (err) {
+      console.error("Error saving to localStorage:", err);
+    }
+  }
+
+  // Call backend API
+  async function callProxy(payload) {
+    try {
+      const res = await fetch(PROXY_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      
+      if (!res.ok && res.status !== 401) {
+        throw new Error(data.message || `HTTP ${res.status}`);
+      }
+      
+      return data;
+    } catch (err) {
+      console.error("Wishlist API error:", err);
+      return { success: false, message: err.message };
+    }
+  }
+
+  // Load wishlist (from server or localStorage)
+  async function loadWishlist() {
+    try {
+      // Try to load from server first
+      const res = await fetch(PROXY_URL + "?format=json", {
+        method: "GET",
+        headers: { "Content-Type": "application/json" }
+      });
+      const data = await res.json();
+      
+      if (data.success && data.products && data.products.length > 0) {
+        // User is logged in and has server wishlist
+        isLoggedIn = true;
+        wishlistProductIds = new Set(
+          data.products.map(gid => gid.split('/').pop())
+        );
+        console.log("✅ Server wishlist loaded:", Array.from(wishlistProductIds));
+        
+        // Merge with local wishlist if exists
+        const localWishlist = getLocalWishlist();
+        if (localWishlist.length > 0) {
+          console.log("🔄 Merging local wishlist...");
+          localWishlist.forEach(id => wishlistProductIds.add(id));
+          
+          // Sync to server
+          await callProxy({
+            method: "toggle",
+            productId: localWishlist[0], // Dummy call to trigger merge
+            localWishlist: localWishlist
+          });
+          
+          // Clear localStorage after merge
+          localStorage.removeItem(STORAGE_KEY);
+        }
+      } else {
+        // Guest user - load from localStorage
+        isLoggedIn = false;
+        const localWishlist = getLocalWishlist();
+        wishlistProductIds = new Set(localWishlist);
+        console.log("👤 Guest - localStorage loaded:", Array.from(wishlistProductIds));
+      }
+      
+      updateAllButtons();
+    } catch (err) {
+      console.error("Failed to load wishlist:", err);
+      // Fallback to localStorage
+      const localWishlist = getLocalWishlist();
+      wishlistProductIds = new Set(localWishlist);
+      updateAllButtons();
+    }
+  }
+
+  // Update all wishlist button states
+  function updateAllButtons() {
+    document.querySelectorAll(".ckwish-item").forEach(item => {
+      const productId = item.getAttribute("data-product-id");
+      if (productId) {
+        const inWishlist = wishlistProductIds.has(productId);
+        if (inWishlist) {
+          item.classList.add("added");
+        } else {
+          item.classList.remove("added");
+        }
+      }
+    });
+  }
+
+  // Handle wishlist button clicks
+  document.addEventListener("click", async (e) => {
+    const item = e.target.closest(".ckwish-item");
+    if (!item) return;
+
+    const productId = item.getAttribute("data-product-id");
+    if (!productId) {
+      console.error("Missing data-product-id");
+      return;
+    }
+
+    if (item.classList.contains("ckwish-loading")) return;
+    item.classList.add("ckwish-loading");
+    
+    // Check if in wishlist
+    const inWishlist = wishlistProductIds.has(productId);
+    
+    // Call backend (will use localStorage if not logged in)
+    const result = await callProxy({ 
+      method: "toggle", 
+      productId: productId,
+      localWishlist: isLoggedIn ? null : Array.from(wishlistProductIds)
+    });
+    
+    item.classList.remove("ckwish-loading");
+
+    if (result.success || result.useLocalStorage) {
+      // Update local state
+      if (inWishlist) {
+        wishlistProductIds.delete(productId);
+        item.classList.remove("added");
+        console.log("🗑️ Removed:", productId);
+      } else {
+        wishlistProductIds.add(productId);
+        item.classList.add("added");
+        console.log("❤️ Added:", productId);
+      }
+      
+      // Save to localStorage if guest user
+      if (!isLoggedIn || result.useLocalStorage) {
+        saveLocalWishlist(wishlistProductIds);
+      }
+      
+      // Update all buttons with same product ID
+      document.querySelectorAll(`.ckwish-item[data-product-id="${productId}"]`).forEach(el => {
+        if (wishlistProductIds.has(productId)) {
+          el.classList.add("added");
+        } else {
+          el.classList.remove("added");
+        }
+      });
+      
+    } else {
+      alert(result.message || "Failed to update wishlist");
+    }
+  });
+
+  // Initialize on page load
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', loadWishlist);
+  } else {
+    loadWishlist();
+  }
+
+  console.log("✅ Ckwish initialized (with localStorage support)");
+})();
 </script>
+
