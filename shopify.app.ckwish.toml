@@ -2,7 +2,7 @@
 
 client_id = "e0a8af8d559dd7f41ea31a9455bbb7c3"
 name = "ckwish"
-application_url = "https://ac84be8f112a.ngrok-free.app"
+application_url = "https://ckwish.onrender.com"
 embedded = true
 handle = "ckwish"
 
@@ -27,13 +27,13 @@ scopes = "read_customers,write_content,write_customers,write_products,write_them
 
 [auth]
 redirect_urls = [
-  "https://ac84be8f112a.ngrok-free.app/auth/callback",
-  "https://ac84be8f112a.ngrok-free.app/auth/shopify/callback",
-  "https://ac84be8f112a.ngrok-free.app/api/auth/callback"
+  "https://ckwish.onrender.com/auth/callback",
+  "https://ckwish.onrender.com/auth/shopify/callback",
+  "https://ckwish.onrender.com/api/auth/callback"
 ]
 
 [app_proxy]
-url = "https://ac84be8f112a.ngrok-free.app/apps/wishlist"
+url = "https://ckwish.onrender.com/apps/wishlist"
 subpath = "wishlist"
 prefix = "apps"
 
