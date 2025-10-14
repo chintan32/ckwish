@@ -1,3 +1,4 @@
+import { json } from "@remix-run/node"; // ✅ ADD THIS LINE
 import { authenticate, sessionStorage } from "../shopify.server.js";
 
 export async function loader({ request }) {
@@ -59,7 +60,7 @@ export async function loader({ request }) {
           
           console.log("📦 Products fetched:", products.length);
           
-          return Response.json(
+          return json( // ✅ CHANGED from Response.json
             { success: true, products: products },
             { headers: cors }
           );
@@ -68,7 +69,7 @@ export async function loader({ request }) {
         console.error("Error fetching products:", err);
       }
       
-      return Response.json(
+      return json( // ✅ CHANGED from Response.json
         { success: false, products: [] },
         { headers: cors }
       );
@@ -113,14 +114,14 @@ export async function loader({ request }) {
       }
     }
     
-    return Response.json(
+    return json( // ✅ CHANGED from Response.json
       { success: true, products: products },
       { headers: cors }
     );
     
   } catch (error) {
     console.error("Loader error:", error);
-    return Response.json({ success: false, products: [] }, { headers: cors });
+    return json({ success: false, products: [] }, { headers: cors }); // ✅ CHANGED from Response.json
   }
 }
 
@@ -139,7 +140,7 @@ export async function action({ request }) {
     // Guest user - return success (handled by localStorage on frontend)
     if (!customerId) {
       console.log("👤 Guest user - using localStorage");
-      return Response.json({ 
+      return json({ // ✅ CHANGED from Response.json
         success: true, 
         useLocalStorage: true,
         message: "Wishlist saved locally" 
@@ -154,7 +155,7 @@ export async function action({ request }) {
       const offlineSession = await sessionStorage.loadSession(offlineSessionId);
       
       if (!offlineSession?.accessToken) {
-        return Response.json({ success: false, message: "Session error" }, { status: 500, headers: corsHeaders });
+        return json({ success: false, message: "Session error" }, { status: 500, headers: corsHeaders }); // ✅ CHANGED from Response.json
       }
       
       const shopDomain = session.shop;
@@ -209,11 +210,11 @@ export async function action({ request }) {
       
       if (errors.length > 0) {
         console.error("❌ Errors:", errors);
-        return Response.json({ success: false, message: errors[0].message }, { status: 400, headers: corsHeaders });
+        return json({ success: false, message: errors[0].message }, { status: 400, headers: corsHeaders }); // ✅ CHANGED from Response.json
       }
       
       console.log("🎉 SUCCESS!");
-      return Response.json({ 
+      return json({ // ✅ CHANGED from Response.json
         success: true, 
         products: updated, 
         inWishlist: !inList, 
@@ -221,11 +222,11 @@ export async function action({ request }) {
       }, { headers: corsHeaders });
     }
     
-    return Response.json({ success: false, message: "Invalid method" }, { status: 400, headers: corsHeaders });
+    return json({ success: false, message: "Invalid method" }, { status: 400, headers: corsHeaders }); // ✅ CHANGED from Response.json
     
   } catch (error) {
     console.error("❌ ERROR:", error.message);
-    return Response.json({ success: false, message: error.message }, { status: 500 });
+    return json({ success: false, message: error.message }, { status: 500 }); // ✅ CHANGED from Response.json
   }
 }
 
